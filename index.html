@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Piso COFACO</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body{font-family:Arial;margin:0;background:#0f5132;color:white}
+header{background:#198754;padding:16px;text-align:center;font-size:22px}
+main{padding:20px}
+input,select,button{display:block;width:100%;margin:8px 0;padding:10px;border-radius:6px;border:none}
+button{background:#20c997;color:black;font-weight:bold}
+.card{background:white;color:black;padding:12px;border-radius:8px;margin-top:15px}
+ul{padding-left:20px}
+small{color:#ddd}
+</style>
+</head>
+
+<body>
+<header>Control de Piso COFACO</header>
+
+<main>
+
+<div id="login">
+<h3>Ingreso al sistema</h3>
+<input id="user" placeholder="Usuario">
+<input id="pass" type="password" placeholder="Contraseña">
+<button onclick="login()">Entrar</button>
+<small>Usuarios: Miguel / Mafer</small>
+</div>
+
+<div id="app" style="display:none">
+
+<div class="card">
+<h3>Registrar Tablet</h3>
+<input id="marca" placeholder="Marca">
+<input id="modelo" placeholder="Modelo">
+<input id="serie" placeholder="Número de serie">
+<input id="imei" placeholder="IMEI">
+<input id="area" placeholder="Ubicación de planta">
+
+<select id="estado">
+<option>Operativa</option>
+<option>En reparación</option>
+<option>Malograda</option>
+</select>
+
+<button onclick="guardar()">Guardar tablet</button>
+</div>
+
+<div class="card">
+<h3>Escanear QR</h3>
+<div id="reader" style="width:100%"></div>
+<p id="qr-result"></p>
+</div>
+
+<div class="card">
+<h3>Dashboard</h3>
+<p id="total"></p>
+<p id="operativas"></p>
+<p id="reparacionCount"></p>
+<p id="malogradas"></p>
+</div>
+
+<div class="card">
+<h3>Inventario</h3>
+<ul id="lista"></ul>
+</div>
+
+<div class="card">
+<h3>Equipos en reparación</h3>
+<ul id="reparacion"></ul>
+</div>
+
+</div>
+
+</main>
+
+<script>
+const users={"miguel":"MIGUEL","mafer":"MAFER"}
+
+function login(){
+let u=document.getElementById("user").value.toLowerCase()
+let p=document.getElementById("pass").value.toUpperCase()
+if(users[u] && users[u]==p){
+document.getElementById("login").style.display="none"
+document.getElementById("app").style.display="block"
+iniciarQR()
+mostrar()
+}else{
+alert("Usuario o contraseña incorrectos")
+}
+}
+
+let inventario=JSON.parse(localStorage.getItem("cofacoInventario")||"[]")
+let contador=inventario.length+1
+
+function guardar(){
+let codigo="COFACO-TAB-"+String(contador).padStart(4,"0")
+let item={codigo:codigo,marca:marca.value,modelo:modelo.value,serie:serie.value,imei:imei.value,area:area.value,estado:estado.value}
+inventario.push(item)
+localStorage.setItem("cofacoInventario",JSON.stringify(inventario))
+contador++
+mostrar()
+}
+
+function mostrar(){
+let lista=document.getElementById("lista")
+let rep=document.getElementById("reparacion")
+lista.innerHTML=""
+rep.innerHTML=""
+let total=inventario.length
+let operativas=0
+let reparacion=0
+let malogradas=0
+inventario.forEach(t=>{
+let li=document.createElement("li")
+li.innerHTML=`${t.codigo} - ${t.marca} ${t.modelo} | ${t.area} | ${t.estado}`
+lista.appendChild(li)
+if(t.estado=="Operativa"){operativas++}
+if(t.estado=="En reparación"){reparacion++}
+if(t.estado=="Malograda"){malogradas++}
+if(t.estado=="En reparación"){
+let r=document.createElement("li")
+r.innerHTML=`${t.codigo} - ${t.marca} ${t.modelo}`
+rep.appendChild(r)
+}
+})
+document.getElementById("total").innerHTML="Total tablets: "+total
+document.getElementById("operativas").innerHTML="Operativas: "+operativas
+document.getElementById("reparacionCount").innerHTML="En reparación: "+reparacion
+document.getElementById("malogradas").innerHTML="Malogradas: "+malogradas
+}
+
+function iniciarQR(){
+const scanner=new Html5QrcodeScanner("reader",{fps:10,qrbox:250})
+scanner.render((text)=>{
+document.getElementById("qr-result").innerHTML="QR detectado: "+text
+})
+}
+
+mostrar()
+</script>
+
+</body>
+</html>
